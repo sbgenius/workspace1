@@ -640,6 +640,23 @@ body.mq-on,body.mq-on *{user-select:none!important;-webkit-user-select:none!impo
 .ticket>div{padding:20px}.ticket>div+div{border-top:2px dashed var(--line)}
 .ticket b{display:block;font-size:17px;overflow-wrap:anywhere}.ticket strong{display:block;font-size:34px;color:var(--accent);margin:8px 0 2px}
 .ticket small{color:var(--mute);font-size:12.5px}
+
+dialog.auth-card.rcv{width:min(680px,94vw);max-height:92vh;overflow:auto}
+.rcv .meta{display:block;color:var(--mute);margin-top:14px;text-align:center}
+.ft{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex:none}
+.rcv .row,.rcv summary{display:flex;align-items:center;gap:12px;padding:9px 6px}
+.rcv .row{flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.rcv .nm{flex:1;min-width:130px;overflow-wrap:anywhere}.rcv .nm b,.rcv .nm small{display:block}.rcv .nm small{color:var(--mute)}
+.rcv .ac{display:flex;gap:6px}dialog.rcv .ac .btn{padding:8px 14px;font-size:12.5px}
+.rcv summary{cursor:pointer;font-weight:700}.rcv details>div{margin-left:12px;padding-left:10px;border-left:1px solid var(--line)}
+.rcv .solo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:10px 0}
+.rcv .solo .ft{width:84px;height:84px;border-radius:18px}.rcv .solo .ft svg{width:58px;height:58px}.rcv .solo .nm{flex:none;font-size:17px}
+dialog.auth-card.pvd{width:94vw;max-width:1000px;height:90vh;padding:0}
+.pvd[open]{display:flex;flex-direction:column}
+.pvh{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}.pvh b{flex:1;overflow-wrap:anywhere}
+.pvb{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:10px}
+.pvb img,.pvb video{max-width:100%;max-height:100%}.pvb iframe{width:100%;height:100%;border:0}
+.pvb pre{align-self:start;justify-self:stretch;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 </style></head><body>
 
 <div id="auth"><div class="auth-card">
@@ -767,7 +784,7 @@ async function login(w,u,pw){
     throw Error('Wrong username or password')}
   S={w,u,k,salt,key:await aes(ks.data,['encrypt','decrypt'])};
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=u;$('uav').textContent=(u[0]||'?').toUpperCase();
-  $('main').innerHTML='<div class="empty">Loading&hellip;</div>';await load();
+  $('main').innerHTML='<div class="empty">Loading&hellip;</div>';await load();act(ensureKeys);
 }
 $('f-in').addEventListener('submit',async e=>{e.preventDefault();const b=$('li-b');$('li-e').textContent='';b.disabled=true;b.textContent='Unlocking…';
   try{const w=getW('li-w');if(!w)throw Error('Enter the worker URL');await login(w,$('li-u').value.trim(),$('li-p').value);$('li-p').value=''}
@@ -1261,7 +1278,7 @@ $('dfolder').onchange=async e=>{const fs=[...e.target.files],base=dcur;e.target.
   await act(async()=>{const m=await mkDirs(base,[...new Set(fs.map(dir))]);await uploadDrive(fs.map(f=>({f,p:m['/'+dir(f)]})))})};
 
 /* ---- download: chunks are fetched 2 ahead, decrypted, and streamed straight to disk where the browser allows it ---- */
-async function dlFile(e,get=dlBuf){
+async function dlFile(e,get=dlBuf,prog){
   let w=null;const parts=[];
   if(window.showSaveFilePicker){try{w=await(await showSaveFilePicker({suggestedName:e.m.n})).createWritable()}catch{return}}
   else if(e.m.s>1.5*2**30)toast('This browser keeps the whole file in memory while downloading. Chrome or Edge can stream big files to disk.',8000);
@@ -1269,10 +1286,10 @@ async function dlFile(e,get=dlBuf){
   const fill=()=>{while(pq.length<2&&nk<e.c){const k=nk++,p=get(e.r,'c'+k).then(b=>openChunk(e,k,b));p.catch(()=>{});pq.push(p)}};
   try{
     for(let k=0;k<e.c;k++){if(tr.cancel)throw Error('cancelled');fill();const b=await pq.shift();fill();
-      if(w)await w.write(b);else parts.push(b);done+=b.byteLength;tr.set(done)}
+      if(w)await w.write(b);else parts.push(b);done+=b.byteLength;tr.set(done);prog&&prog(done)}
     if(w){await w.close();w=null}
     else{const u=URL.createObjectURL(new Blob(parts,{type:e.m.t||'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=e.m.n;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-    tr.end('Saved',1)}
+    tr.end('Saved',1);return true}
   catch(x){if(w)await w.abort().catch(()=>{});tr.end(x.message==='cancelled'?'Cancelled':'Download failed',0)}}
 
 /* ---- folder / file actions ---- */
@@ -1591,34 +1608,50 @@ pwKit($('su-p'),$('su-p').closest('label'),p=>$('su-p2').value=p);
    key = HKDF(secret | half | PBKDF2(password)). "half" is inside the ticket, which only the worker can open, and only before expiry. */
 const u64=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const d64=t=>unb64(t.replace(/-/g,'+').replace(/_/g,'/'));
-async function shareKey(secret,half,pw,salt){const p=salt?new Uint8Array(await pkey(pw,unb64(salt))):new Uint8Array(0);
-  return aes(await hkdf(new Uint8Array([...secret,...half,...p]),'gphotos share'),['encrypt','decrypt'])}
+const EC={name:'ECDH',namedCurve:'P-256'};
+const ecdh=(priv,pub)=>crypto.subtle.importKey('raw',pub,EC,false,[]).then(p=>crypto.subtle.deriveBits({name:'ECDH',public:p},priv,256));
+/* every account gets a key pair: public half in vault.json, private half encrypted with the data key */
+async function ensureKeys(){
+  const url=`${repo()}/contents/vault.json`,r=await apiR(url);if(!r.ok)throw Error('Could not read your vault');
+  const f=await r.json(),v=JSON.parse(atob(f.content.replace(/\s/g,'')));if(v.pub)return;
+  const kp=await crypto.subtle.generateKey(EC,true,['deriveBits']);
+  v.pub=b64(await crypto.subtle.exportKey('raw',kp.publicKey));v.priv=b64(await seal(S.key,await crypto.subtle.exportKey('pkcs8',kp.privateKey)));
+  const w=await apiR(url,{method:'PUT',body:JSON.stringify({message:'sharing key',content:btoa(JSON.stringify(v)),sha:f.sha})});if(!w.ok)throw Error('Could not save your sharing key')}
+async function shareKey(secret,half,pw,salt,extra=[]){const p=salt?new Uint8Array(await pkey(pw,unb64(salt))):new Uint8Array(0);
+  return aes(await hkdf(new Uint8Array([...secret,...half,...p,...new Uint8Array(extra)]),'gphotos share'),['encrypt','decrypt'])}
 function dlg(title,html){const d=document.createElement('dialog');d.className='auth-card';
   d.innerHTML=`<div class="auth-head"><h1>${esc(title)}</h1></div><form class="stack" autocomplete="off">${html}<p class="err"></p><div class="rowb"><button class="btn" type="button" data-x>Close</button></div></form>`;
   document.body.append(d);d.onclose=()=>d.remove();d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>e.preventDefault();d.showModal();return d}
 async function collect(id){
   if(id[0]==='d'){const e=DENT.get(id);return{n:e.m.n,files:[{path:e.m.n,e}]}}
-  const f=ROOT.dfold,files=[];
+  const f=ROOT.dfold,files=[],dirs=[];
   for(const x of descOf([id],f)){let path='',p=x;while(p&&p!==id){path=f[p].n+'/'+path;p=f[p].p}
+    if(path)dirs.push(path.slice(0,-1));
     (await folderMap(ROOT,x)).forEach(e=>files.push({path:path+e.m.n,e}))}
-  return{n:f[id].n,files}}
-async function makeShare(id,hours,pw){
-  const{n,files}=await collect(id);if(!files.length)throw Error('Nothing to share');
+  return{n:f[id].n,files,dirs}}
+async function makeShare(id,hours,pw,to){
+  let extra,tail='';
+  if(to){const v=await fetchVault(to).catch(()=>{throw Error(`No account found for ${to}`)});
+    if(!v.pub)throw Error(`${to} needs to log in once before you can share with them`);
+    const eph=await crypto.subtle.generateKey(EC,false,['deriveBits']);extra=await ecdh(eph.privateKey,unb64(v.pub));
+    tail=`.${to}.${u64(await crypto.subtle.exportKey('raw',eph.publicKey))}`}
+  const{n,files,dirs}=await collect(id);if(!files.length)throw Error('Nothing to share');
   if(files.some(x=>!x.e.k))throw Error('Some files have no file key. Upload them again.');
   const secret=rand(32),half=rand(32),salt=pw?b64(rand(16)):'',exp=Date.now()+hours*3600000,tag='s'+hex(rand(8));
   const t=await fetch(S.w+'/mint',{method:'POST',headers:{'X-User':S.u,'X-Key':S.k},body:JSON.stringify({h:u64(half),s:salt,e:exp,m:tag})});
   if(!t.ok)throw Error('Worker could not create the link (is SHARE_SECRET set?)');
-  const man={n,files:files.map(({path,e})=>({path,r:e.r,c:e.c,k:e.k,s:e.m.s}))};
-  const body=await seal(await shareKey(secret,half,pw,salt),await gz(enc.encode(JSON.stringify(man)),1));
+  const man={n,d:id[0]==='f',dirs,files:files.map(({path,e})=>({path,r:e.r,c:e.c,k:e.k,s:e.m.s}))};
+  const body=await seal(await shareKey(secret,half,pw,salt,extra),await gz(enc.encode(JSON.stringify(man)),1));
   const r=await apiR(`${repo()}/releases`,{method:'POST',body:JSON.stringify({tag_name:tag,name:tag})});if(!r.ok)throw Error('Could not create the share');
   await putAsset((await r.json()).id,'m',body,tag);
-  await txn(({root})=>{root.shares[tag]={n,e:exp,p:!!pw}});
-  return`${location.origin}${location.pathname}#s=${S.u}.${u64(secret)}.${await t.text()}`}
+  await txn(({root})=>{root.shares[tag]={n,e:exp,p:!!pw,to}});
+  return`${location.origin}${location.pathname}#s=${S.u}.${u64(secret)}.${await t.text()}${tail}`}
 function shareDialog(id){
   const name=id[0]==='d'?DENT.get(id).m.n:ROOT.dfold[id].n;
   const d=dlg('Share '+(id[0]==='d'?'file':'folder'),`<div class="sh-h">Link works for</div><div class="seg">${[[1,'1 hour'],[24,'1 day'],[168,'7 days'],[720,'30 days']].map(([h,t])=>`<button type="button" data-h="${h}" aria-pressed="${h===24}">${t}</button>`).join('')}</div>
+  <label>Only for this person (optional)<input type="text" data-to data-paste="1" autocomplete="off" spellcheck="false" placeholder="their GitHub username"></label>
   <label>Password (optional)<input type="text" data-pw data-paste="1" autocomplete="off" spellcheck="false" placeholder="leave empty for none"></label><button class="btn primary" type="submit">Create link</button>`);
-  const f=d.querySelector('form'),er=d.querySelector('.err'),b=f.querySelector('.primary'),inp=f.querySelector('input');let link='',hours=24;
+  const f=d.querySelector('form'),er=d.querySelector('.err'),b=f.querySelector('.primary'),inp=f.querySelector('input[data-pw]');let link='',hours=24;
   if(!(window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'))))inp.type='password';
   pwKit(inp,inp.closest('label'));
   f.querySelectorAll('[data-h]').forEach(x=>x.onclick=()=>{hours=+x.dataset.h;f.querySelectorAll('[data-h]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
@@ -1626,9 +1659,9 @@ function shareDialog(id){
     if(link){try{await navigator.clipboard.writeText(link);b.textContent='Copied ✓'}catch{er.textContent='Copy was blocked by the browser. Allow clipboard access and try again.'}return}
     const pw=inp.value;if(pw&&pw.length<8){er.textContent='Use at least 8 characters.';return}
     b.disabled=true;b.textContent='Creating…';er.textContent='';
-    try{link=await makeShare(id,hours,pw);
+    try{const to=f.querySelector('[data-to]').value.trim();link=await makeShare(id,hours,pw,to);
       const t=document.createElement('div');t.className='ticket';
-      t.innerHTML=`<div><small>Link ready for</small><b>${esc(name)}</b></div><div><small>Expires in</small><strong>${hours<24?hours+' hour':hours/24+(hours===24?' day':' days')}</strong><small>${new Date(Date.now()+hours*3600000).toLocaleString()}<br>${pw?'Password protected. Send the password separately.':'Anyone with the link can open it.'}</small></div>`;
+      t.innerHTML=`<div><small>Link ready for</small><b>${esc(name)}</b></div><div><small>Expires in</small><strong>${hours<24?hours+' hour':hours/24+(hours===24?' day':' days')}</strong><small>${new Date(Date.now()+hours*3600000).toLocaleString()}<br>${to?'Only '+esc(to)+' can open it.':pw?'Password protected.':'Anyone with the link can open it.'}${pw?' Send the password separately.':''}</small></div>`;
       f.querySelectorAll('.sh-h,.seg,label,.pwk').forEach(x=>x.remove());b.before(t);b.textContent='Copy link';
       if(pw){const c=document.createElement('button');c.type='button';c.className='btn';c.textContent='Copy password';c.onclick=async()=>{await navigator.clipboard.writeText(pw);c.textContent='Password copied ✓'};b.after(c)}}
     catch(x){er.textContent=x.message;b.textContent='Create link'}b.disabled=false}}
@@ -1642,31 +1675,76 @@ async function sharesDialog(){
   for(const[t,x]of Object.entries(ROOT.shares))if(x.e<Date.now())await revoke(t);
   const d=dlg('Shared links','<div></div>'),box=d.querySelector('form div');
   const rows=Object.entries(ROOT.shares);if(!rows.length)box.textContent='No active links.';
-  rows.forEach(([t,x])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=`Revoke: ${x.n} (until ${new Date(x.e).toLocaleString()}${x.p?', password':''})`;
+  rows.forEach(([t,x])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=`Revoke: ${x.n} (until ${new Date(x.e).toLocaleString()}${x.p?', password':''}${x.to?', only '+x.to:''})`;
     b.onclick=()=>{b.disabled=true;act(async()=>{await revoke(t);b.remove()})};box.append(b)})}
 {const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Shared links';b.onclick=()=>act(sharesDialog);$('blo').before(b)}
 
+/* preview for recipients. The content is someone else's, so the blob type comes from this fixed list only (no SVG or HTML). */
+const SAFE={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac'};
+const pvKind=e=>{const x=extOf(e),m=SAFE[x];if(m)return[m==='application/pdf'?'pdf':m.split('/')[0],m,400*1048576];return TXTX.has(x)||x==='svg'?['text','',TXT_MAX]:null};
+const tile=e=>{const t=ftype(e);return`<span class="ft" style="background:${FC[t]}"><svg viewBox="0 0 24 24" width="28" height="28">${FG[t](FC[t])}</svg></span>`};
+async function saveShared(e,get,b){const old=b.textContent;b.disabled=true;
+  const ok=await dlFile(e,get,n=>b.textContent=Math.round(n/(e.m.s||1)*100)+'%');b.textContent=ok?'Saved ✓':old;b.disabled=false}
+function sharedPreview(e,get){
+  const[kind,mime,max]=pvKind(e),d=document.createElement('dialog');let url='',open=true;d.className='auth-card pvd';
+  d.innerHTML=`<div class="pvh"><b>${esc(e.m.n)}</b><button type="button" class="btn primary">Download</button><button type="button" class="btn">Close</button></div><div class="pvb">Loading…</div>`;
+  const[dl,x]=d.querySelectorAll('button'),body=d.querySelector('.pvb');
+  dl.onclick=()=>saveShared(e,get,dl);x.onclick=()=>d.close();d.onclose=()=>{open=false;if(url)URL.revokeObjectURL(url);d.remove()};
+  document.body.append(d);d.showModal();
+  (async()=>{if(e.m.s>max){body.textContent=`Too large to preview (${fmt(e.m.s)}). Use Download.`;return}
+    const parts=[];for(let k=0;k<e.c&&open;k++){parts.push(await openChunk(e,k,await get(e.r,'c'+k)));body.textContent=`Loading… ${Math.round((k+1)/e.c*100)}%`}
+    if(!open)return;
+    if(kind==='text'){const p=document.createElement('pre');p.textContent=await new Blob(parts).text();body.textContent='';body.append(p);return}
+    url=URL.createObjectURL(new Blob(parts,{type:mime}));
+    const el=document.createElement({pdf:'iframe',image:'img',video:'video',audio:'audio'}[kind]);el.src=url;
+    if(kind==='video'||kind==='audio')el.controls=true;body.textContent='';body.append(el)})().catch(x=>body.textContent=x.message||'Could not load this file')}
+
+function fileRow(x,get,solo){
+  const e={r:x.r,c:x.c,k:x.k,m:{n:x.path.split('/').pop(),s:x.s,t:''}},el=document.createElement('div');el.className=solo?'solo':'row';
+  el.innerHTML=`${tile(e)}<span class="nm"><b>${esc(e.m.n)}</b><small>${fmt(e.m.s)}</small></span><span class="ac">${pvKind(e)?'<button type="button" class="btn" data-p>Preview</button>':''}<button type="button" class="btn primary" data-d>Download</button></span>`;
+  const p=el.querySelector('[data-p]'),dl=el.querySelector('[data-d]');
+  if(p)p.onclick=()=>sharedPreview(e,get);dl.onclick=()=>saveShared(e,get,dl);return el}
+function fileTree(man,get){
+  const node=()=>({d:new Map(),f:[]}),root=node();
+  const walk=parts=>parts.reduce((n,p)=>{if(!n.d.has(p))n.d.set(p,node());return n.d.get(p)},root);
+  (man.dirs||[]).forEach(p=>walk(p.split('/')));
+  man.files.forEach(x=>walk(x.path.split('/').slice(0,-1)).f.push(x));
+  const draw=(n,name,isOpen)=>{const t=document.createElement('details');t.open=isOpen;
+    t.innerHTML=`<summary>${icFolder()}<span>${esc(name)}</span></summary><div></div>`;const box=t.lastChild;
+    [...n.d].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,v])=>box.append(draw(v,k,false)));
+    n.f.sort((a,b)=>a.path.localeCompare(b.path)).forEach(x=>box.append(fileRow(x,get)));
+    if(!box.children.length)box.textContent='Empty folder';return t};
+  const t=draw(root,man.n,true);t.className='tree';return t}
+
 /* recipient side: no account, no token */
 async function openShare(){
-  const[u,sec,ticket]=location.hash.slice(3).split('.');$('auth').classList.add('hidden');
+  const[u,sec,ticket,to,epk]=location.hash.slice(3).split('.');$('auth').classList.add('hidden');
   const d=dlg('Shared with you','<div>Checking link…</div>'),f=d.querySelector('form'),box=f.querySelector('div'),er=f.querySelector('.err');
-  d.oncancel=e=>e.preventDefault();f.querySelector('[data-x]').remove();
+  d.classList.add('rcv');d.oncancel=e=>e.preventDefault();f.querySelector('.rowb').remove();
   try{
     const o=await fetch(WORKER+'/open',{method:'POST',body:ticket});if(!o.ok)throw Error(o.status===410?'This link has expired.':'Invalid link.');
     const{h,s,e:exp,m}=await o.json();
     const get=async(r,a)=>{if(Date.now()>exp)throw Error('This link has expired.');const x=await fetch(`${WORKER}/s/${u}/${r}/${a}`);if(!x.ok)throw Error('Not available');return x.arrayBuffer()};
-    const show=async pw=>{
-      const key=await shareKey(d64(sec),d64(h),pw,s);
+    const show=async(pw,extra)=>{
+      const key=await shareKey(d64(sec),d64(h),pw,s,extra);
       const raw=await get(m,'m').catch(()=>{throw Error('This link was revoked.')});
-      const man=JSON.parse(dec.decode(await gz(new Uint8Array(await unseal(key,raw).catch(()=>{throw Error(s?'Wrong password.':'Invalid link.')})),0)));
-      box.textContent=`${man.n}. Link expires ${new Date(exp).toLocaleString()}.`;er.textContent='';
-      man.files.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=`⬇ ${x.path} (${fmt(x.s)})`;
-        b.onclick=async()=>{b.disabled=true;await dlFile({r:x.r,c:x.c,k:x.k,m:{n:x.path.split('/').pop(),s:x.s,t:'application/octet-stream'}},get);b.disabled=false;toast('Done')};box.append(document.createElement('br'),b)})};
-    if(!s)return await show('');
-    const secure=window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'));
-    box.innerHTML='<label>Password<input type="text" data-pw data-paste="1" autocomplete="off" spellcheck="false" style="width:100%"></label><br><button class="btn primary" type="submit">Open</button>';
-    if(!secure)box.querySelector('input').type='password';
-    f.onsubmit=async ev=>{ev.preventDefault();er.textContent='Opening…';try{await show(box.querySelector('input').value)}catch(x){er.textContent=x.message}};
+      const man=JSON.parse(dec.decode(await gz(new Uint8Array(await unseal(key,raw).catch(()=>{throw Error(s?'Wrong link password.':'Invalid link.')})),0)));
+      const folder=man.d??!(man.files.length===1&&man.files[0].path===man.n);
+      box.textContent='';er.textContent='';d.querySelector('h1').textContent=folder?'Shared folder':'Shared file';
+      const info=document.createElement('small');info.className='meta';
+      info.textContent=`${folder?`${man.files.length} file${man.files.length===1?'':'s'}, ${fmt(man.files.reduce((a,x)=>a+x.s,0))}. `:''}Link expires ${new Date(exp).toLocaleString()}.`;
+      box.append(folder?fileTree(man,get):fileRow(man.files[0],get,true),info)};
+    if(!s&&!to)return await show('');
+    const field=(n,t)=>`<label>${t}<input type="text" data-pw data-paste="1" data-n="${n}" autocomplete="off" spellcheck="false" style="width:100%"></label><br>`;
+    box.innerHTML=(to?`<p>Only <b>${esc(to)}</b> can open this. Log in to continue.</p>`+field('acc','Your account password'):'')+(s?field('link','Link password'):'')+'<button class="btn primary" type="submit">Unlock</button>';
+    if(!(window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'))))box.querySelectorAll('input').forEach(i=>i.type='password');
+    const val=n=>box.querySelector(`[data-n=${n}]`)?.value||'';
+    f.onsubmit=async ev=>{ev.preventDefault();er.textContent='Opening…';
+      try{let extra;
+        if(to){const v=await fetchVault(to),ks=await userKeys(val('acc'),unb64(v.salt));
+          const pk=await unseal(await aes(ks.data,['decrypt']),unb64(v.priv)).catch(()=>{throw Error('Wrong account password.')});
+          extra=await ecdh(await crypto.subtle.importKey('pkcs8',pk,EC,false,['deriveBits']),d64(epk))}
+        await show(val('link'),extra)}catch(x){er.textContent=x.message}};
   }catch(x){er.textContent=x.message;box.textContent=''}}
 if(location.hash.startsWith('#s='))openShare();
 </script></body></html>
