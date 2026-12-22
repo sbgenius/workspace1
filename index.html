@@ -1047,7 +1047,7 @@ addEventListener('keydown',async e=>{
   if(e.key==='Delete'&&sel.size&&await deletePhotos(list.filter(p=>sel.has(p.tag))))clearSel()});
 const newAlbum=()=>sideNew('New album','',async n=>{view=await createAlbum(n);await build()});
 const closePops=x=>document.querySelectorAll('.pop:not(.hidden)').forEach(p=>p!==x&&p.classList.add('hidden'));
-document.addEventListener('click',e=>document.querySelectorAll('.pop:not(.hidden)').forEach(p=>{if(!p.contains(e.target))p.classList.add('hidden')}));
+document.addEventListener('click',e=>document.querySelectorAll('.pop:not(.hidden)').forEach(p=>{if(!p.contains(e.target)||(/^(km|nmn|pmn)$/.test(p.id)&&e.target.closest('button')))p.classList.add('hidden')}));
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();document.body.classList.remove('nav-open')}});
 $('scrim').onclick=()=>document.body.classList.remove('nav-open');
 $('bdt').onclick=e=>{e.stopPropagation();$('dp').classList.toggle('hidden')};$('dp').onclick=e=>e.stopPropagation();
@@ -1428,7 +1428,7 @@ function ctxMenu(x,y){closeCtx();const n=dsel.size;if(!n)return;const ids=[...ds
     if(a==='dl')dlFile(DENT.get(one));else if(a==='sh')act(()=>shareDialog(one));else if(a==='ren')renameItem(one).then(clearD);
     else if(a==='mv'){if(await moveItems(ids))clearD()}else if(a==='del')delDrive(ids);
     else if(a==='all'){DROWS.forEach(i=>dsel.add(i));syncD()}else if(a==='clr')clearD()})}
-['click','scroll','resize','blur'].forEach(t=>addEventListener(t,e=>{const m=document.getElementById('ctx');if(!m||(e.target&&e.target.nodeType&&m.contains(e.target))||(t==='click'&&Date.now()-m._t<600))return;closeCtx()},true));
+['click','scroll','resize','blur'].forEach(t=>addEventListener(t,e=>{const m=document.getElementById('ctx');if(!m||(t==='blur'&&e.target!==window)||(e.target&&e.target.nodeType&&m.contains(e.target))||(t==='click'&&Date.now()-m._t<600))return;closeCtx()},true));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx()});
 addEventListener('keydown',e=>{if(space==='drive'&&dsel.size&&e.key==='Escape'&&!document.querySelector('dialog[open]'))clearD()});
 
