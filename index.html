@@ -379,7 +379,7 @@ dialog input[type=text],dialog input[type=password],dialog select{font-size:15px
 @media(max-width:760px){#app .mach-head.rh{height:56px;padding:0 14px}}
 #app .empty .lk{background:none;border:0;padding:0;font:inherit;color:var(--go-hi);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #app .empty .lk:hover{color:var(--go)}
-/* in-place new repository / album row in the sidebar */
+/* in-place new drive / album row in the sidebar */
 #app #list .sn-row{cursor:default}
 #app #list .sn-row.sn-ghost{opacity:.5;pointer-events:none}
 #app #list .sn-row .ie{display:block;box-sizing:content-box;max-width:100%;min-width:2ch;margin:0;padding:2px 6px;background:var(--panel2);border:1px solid var(--accent);border-radius:6px!important;outline:none;box-shadow:none;font:600 14px/1.25 var(--font);color:var(--ink);text-transform:none;letter-spacing:0}
@@ -629,34 +629,9 @@ body.mq-on,body.mq-on *{user-select:none!important;-webkit-user-select:none!impo
 .ticket b{display:block;font-size:17px;overflow-wrap:anywhere}.ticket strong{display:block;font-size:34px;color:var(--accent);margin:8px 0 2px}
 .ticket small{color:var(--mute);font-size:12.5px}
 
-dialog.auth-card.rcv{width:min(680px,94vw);max-height:92vh;overflow:auto}
-.rcv .meta{display:block;color:var(--mute);margin-top:14px;text-align:center}
-.ft{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex:none}
-.rcv .row,.rcv summary{display:flex;align-items:center;gap:12px;padding:9px 6px}
-.rcv .row{flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.rcv .nm{flex:1;min-width:130px;overflow-wrap:anywhere}.rcv .nm b,.rcv .nm small{display:block}.rcv .nm small{color:var(--mute)}
-.rcv .ac{display:flex;gap:6px}dialog.rcv .ac .btn{padding:8px 14px;font-size:12.5px}
-.rcv summary{cursor:pointer;font-weight:700}.rcv details>div{margin-left:12px;padding-left:10px;border-left:1px solid var(--line)}
-.rcv .solo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:10px 0}
-.rcv .solo .ft{width:84px;height:84px;border-radius:18px}.rcv .solo .ft svg{width:58px;height:58px}.rcv .solo .nm{flex:none;font-size:17px}
-dialog.auth-card.pvd{width:94vw;max-width:1000px;height:90vh;padding:0}
-.pvd[open]{display:flex;flex-direction:column}
-.pvh{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}.pvh b{flex:1;overflow-wrap:anywhere}
-.pvb{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:10px}
-.pvb img,.pvb video{max-width:100%;max-height:100%}.pvb iframe{width:100%;height:100%;border:0}
-.pvb pre{align-self:start;justify-self:stretch;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-
-#set{position:fixed;inset:0;z-index:40;display:block;padding:0;background:var(--bg);color:var(--ink);overflow:auto}
-.st-top{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--line)}.st-top h1{margin:0;font-size:20px}
-.st-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;max-width:960px;margin:0 auto;padding:28px 24px}
-.st-nav{display:flex;flex-direction:column;gap:4px;align-self:start}
-.st-nav button{border:0;background:none;color:var(--mute);text-align:left;padding:11px 14px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.st-nav button[aria-selected=true]{background:var(--panel2);color:var(--ink)}
-.st-pane h2{margin:0 0 6px;font-size:22px}.st-pane>p{margin:0 0 20px;color:var(--mute);line-height:1.6}
-.st-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
-.st-row small{display:block;color:var(--mute);margin-top:3px}.st-row b{overflow-wrap:anywhere}
-.st-pane input{width:100%;max-width:440px;display:block;margin:0 0 12px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-@media(max-width:700px){.st-wrap{grid-template-columns:1fr;gap:18px;padding:18px}.st-nav{flex-direction:row;overflow-x:auto}.st-nav button{white-space:nowrap}}
+body.guest #side,body.guest #navbtn{display:none}
+body.guest .split{grid-template-columns:minmax(0,1fr)!important}
+#app .dr .dl1{opacity:1}
 </style></head><body>
 
 <div id="auth"><div class="auth-card">
@@ -844,7 +819,8 @@ let ROOT=null,IDXREL=0,tq=Promise.resolve(),days=[],shown=0,usedPx=0,ENT=new Map
 const norm=o=>(o.shares=o.shares||{},o.dsegs=o.dsegs||[],o.ddel=o.ddel||[],o.dfold=o.dfold||{},o);
 const det=$('detail'),SEGC=new Map(),ALBC=new Map(),PACK=new Map(),key=x=>x.r+'/'+x.a;
 const cached=(M,k,f)=>{if(!M.has(k))M.set(k,f().catch(e=>{M.delete(k);throw e}));return M.get(k)};
-async function dlBuf(r,a){for(let i=0;;i++){
+let RGET=null;
+async function dlBuf(r,a){if(RGET)return RGET(r,a);for(let i=0;;i++){
   const x=await fetch(`${S.w}/dl/${r}/${a}`,{headers:{'X-User':S.u,'X-Key':S.k}});if(x.ok)return x.arrayBuffer();
   if(i>=3||(x.status!==403&&x.status!==429&&x.status<500))throw Error('Download failed');await sleep(1500*2**i)}}
 const getSeg=s=>cached(SEGC,key(s),async()=>unpackB(await dlBuf(s.r,s.a)));
@@ -1258,7 +1234,7 @@ async function upFile(f,p,tr){
     return{tag:'d'+hex(rand(8)),r:tag,c:n,k:b64(raw),m:{n:f.name,s:f.size,t:f.type||'',d:f.lastModified||Date.now(),p}}}
   catch(e){tr.end(e.message==='cancelled'?'Cancelled':e.message,0);if(rel)purge(tag);throw e}}
 async function uploadDrive(items){
-  if(items.some(i=>!i.p)){toast('Open a repository first. Files can only be uploaded inside a repository.',5000);items=items.filter(i=>i.p)}
+  if(items.some(i=>!i.p)){toast('Open a drive first. Files can only be uploaded inside a drive.',5000);items=items.filter(i=>i.p)}
   if(!ROOT||!items.length||!canUp('drive'))return;lockUp('drive');
   const q=[...items],pend=[];let fail=0;q.forEach(it=>it.tr=xf.add(it.f.name,it.f.size,'up'));
   const flush=async()=>{if(!pend.length)return;const es=pend.splice(0);await act(()=>txn(({addDSeg})=>addDSeg(es)))};
@@ -1272,7 +1248,7 @@ async function mkDirs(base,paths){const m={};
   await txn(({root})=>{for(const p of paths){let par=base,acc='';for(const part of p.split('/')){acc+='/'+part;
     if(!m[acc]){let id=Object.keys(root.dfold).find(k=>root.dfold[k].p===par&&root.dfold[k].n===part);if(!id){id='f'+hex(rand(6));root.dfold[id]={n:part,p:par,c:Date.now()}}m[acc]=id}par=m[acc]}}});return m}
 $('dfile').onchange=e=>{uploadDrive([...e.target.files].map(f=>({f,p:dcur})));e.target.value=''};
-$('dfolder').onchange=async e=>{const fs=[...e.target.files],base=dcur;e.target.value='';if(!fs.length||!canUp('drive'))return;if(!base){toast('Open a repository first.',4000);return}
+$('dfolder').onchange=async e=>{const fs=[...e.target.files],base=dcur;e.target.value='';if(!fs.length||!canUp('drive'))return;if(!base){toast('Open a drive first.',4000);return}
   const dir=f=>f.webkitRelativePath.split('/').slice(0,-1).join('/');
   await act(async()=>{const m=await mkDirs(base,[...new Set(fs.map(dir))]);await uploadDrive(fs.map(f=>({f,p:m['/'+dir(f)]})))})};
 
@@ -1292,7 +1268,7 @@ async function dlFile(e,get=dlBuf,prog){
   catch(x){if(w)await w.abort().catch(()=>{});tr.end(x.message==='cancelled'?'Cancelled':'Download failed',0)}}
 
 /* ---- folder / file actions ---- */
-function askMove(excl,foldersOnly){return new Promise(res=>{const d=$('d-move'),t=$('mv-t'),f=ROOT.dfold,rows=foldersOnly?[{id:'',n:'Repositories (top level)',dp:0}]:[];
+function askMove(excl,foldersOnly){return new Promise(res=>{const d=$('d-move'),t=$('mv-t'),f=ROOT.dfold,rows=foldersOnly?[{id:'',n:'Drives (top level)',dp:0}]:[];
   const walk=(p,dp)=>Object.entries(f).filter(([id,x])=>x.p===p&&!excl.has(id)).sort((a,b)=>a[1].n.localeCompare(b[1].n)).forEach(([id,x])=>{rows.push({id,n:x.n,dp});walk(id,dp+1)});
   walk('',foldersOnly?1:0);let pick=(!foldersOnly&&dcur==='')?(rows[0]?rows[0].id:''):dcur;
   const draw=()=>{t.innerHTML=rows.map(r=>`<button type="button" class="mt" role="option" data-id="${r.id}" aria-selected="${r.id===pick}" style="padding-left:${10+r.dp*20}px">${r.id===''?icDrive:icFolder()}<span>${esc(r.n)}</span>${r.id===dcur?'<small>current</small>':''}</button>`).join('');
@@ -1311,8 +1287,8 @@ function inlineEdit(span,val,selEnd){return new Promise(res=>{
   const fit=()=>{const cs=getComputedStyle(inp);cv.font=cs.font;inp.style.width=Math.ceil(cv.measureText(inp.value||' ').width)+4+'px'};
   inp.addEventListener('input',fit);
   span.before(inp);span.style.display='none';fit();inp.focus();selEnd?inp.setSelectionRange(0,selEnd):inp.select()})}
-const icRepo='<svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>';
-/* in-place naming inside the sidebar list (new repository / new album): a temporary row whose name is a text box */
+const icRepo=icDrive.replace('width="20" height="20"','width="16" height="16"');
+/* in-place naming inside the sidebar list (new drive / new album): a temporary row whose name is a text box */
 async function sideNew(label,icon,create){
   closePops();document.body.classList.add('nav-open');
   const l=$('list');if(!l||l.querySelector('.sn-row'))return;
@@ -1324,8 +1300,8 @@ async function sideNew(label,icon,create){
   sp.textContent=n;row.classList.add('sn-ghost');
   try{await act(async()=>{await create(n)})}finally{row.remove()}}
 const newFolderDlg=async(label='New folder',p=dcur)=>{const n=await askName(label);if(!n)return;await act(async()=>{await txn(({root})=>{root.dfold['f'+hex(rand(6))]={n,p,c:Date.now()}});await reload(true)})};
-const newRepo=()=>sideNew('New repository',icRepo,async n=>{await txn(({root})=>{root.dfold['f'+hex(rand(6))]={n,p:'',c:Date.now()}});await reload(true)});
-const newFolder=async()=>{closePops();document.body.classList.remove('nav-open');const lbl=dcur===''?'New repository':'New folder';
+const newRepo=()=>sideNew('New drive',icRepo,async n=>{await txn(({root})=>{root.dfold['f'+hex(rand(6))]={n,p:'',c:Date.now()}});await reload(true)});
+const newFolder=async()=>{closePops();document.body.classList.remove('nav-open');const lbl=dcur===''?'New drive':'New folder';
   const w=space==='drive'&&$('main').querySelector('.dwrap');if(!w)return newFolderDlg();
   const p=dcur;let l=w.querySelector('.dlist'),made=false;
   if(!l){const em=w.querySelector('.empty');if(em)em.remove();l=document.createElement('div');l.className='dlist';w.append(l);made=true}
@@ -1379,36 +1355,36 @@ async function buildDrive(keep){
   const st=det.scrollTop,lst=(document.querySelector('.dwrap .dlist')||{}).scrollTop||0;if(dcur&&!ROOT.dfold[dcur])dcur='';
   const R=ROOT,f0=dcur;
   if(f0!==''&&R.dsegs.some(s=>s.f===f0&&!SEGC.has(key(s))))$('main').innerHTML='<div class="empty">Loading&hellip;</div>';
-  let fm;try{fm=f0===''?new Map():await folderMap(R,f0)}   /* root = repositories only; loose root files are ignored, so nothing is downloaded */
+  let fm;try{fm=f0===''?new Map():await folderMap(R,f0)}   /* root = drives only; loose root files are ignored, so nothing is downloaded */
   catch{if(f0===dcur&&space==='drive')$('main').innerHTML='<div class="empty"><b>Could not load this folder</b>Check your connection, then open the folder again.</div>';return}
   if(f0!==dcur||space!=='drive')return;DENT=fm;
   $('sp-p').setAttribute('aria-selected',false);$('sp-d').setAttribute('aria-selected',true);$('st').textContent='';
   const F=ROOT.dfold,repos=Object.entries(F).filter(([,x])=>x.p==='').sort((a,b)=>a[1].n.localeCompare(b[1].n)).map(([id,x])=>({id,n:x.n}));
   const topOf=id=>{while(id&&F[id]&&F[id].p!=='')id=F[id].p;return id},curRepo=topOf(dcur);
   const ritem=(id,n,cur)=>`<button class="m-item rp" data-id="${id}" aria-current="${cur}">${icRepo}<div class="n">${esc(n)}</div></button>`;
-  $('list').innerHTML='<div class="grp">Repositories</div>'+repos.map(r=>ritem(r.id,r.n,dcur!==''&&r.id===curRepo)).join('');
+  $('list').innerHTML='<div class="grp">Drives</div>'+repos.map(r=>ritem(r.id,r.n,dcur!==''&&r.id===curRepo)).join('');
   $('list').querySelectorAll('.m-item').forEach(b=>b.onclick=()=>{document.body.classList.remove('nav-open');setFolder(b.dataset.id)});
   const fo=dcur===''?[]:Object.entries(F).filter(([,x])=>x.p===dcur).map(([id,x])=>({dir:1,id,n:x.n,d:x.c,s:0})),
     fi=[...DENT.values()].map(e=>({dir:0,id:e.tag,e,n:e.m.n,d:e.m.d,s:e.m.s})),
     cmp=(a,b)=>(dsort.k==='n'?a.n.localeCompare(b.n,undefined,{numeric:true}):a[dsort.k]-b[dsort.k])*dsort.d,rows=[...fo.sort(cmp),...fi.sort(cmp)];
   DROWS=rows.map(r=>r.id);const path=fpath(dcur),cur=path[path.length-1];
   const CR=[...path],crumbsHtml=k=>(k>0?`<button class="crumb more" data-c="${CR[k-1].id}" type="button" title="${esc(CR.slice(0,k).map(c=>c.n).join(' / '))}">&hellip;</button><i class="sep">/</i>`:'')+CR.slice(k).map((c,i,a)=>`<button class="crumb${i===a.length-1?' cur':''}" data-c="${c.id}" type="button"${i===a.length-1?' aria-current="page"':''}>${esc(c.n)}</button>`).join('<i class="sep">/</i>');
-  $('head').innerHTML=`<div class="mach-head"><button class="btn" id="navbtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div style="min-width:0"><h2>${esc(path[0]?path[0].n:'Repositories')}</h2><div class="sub"><div class="crumbs" id="crumbs">${crumbsHtml(0)}</div>${dcur===''?'':`<span class="cnt">${rows.length} item${rows.length==1?'':'s'}</span>`}</div></div><span class="sp"></span><div class="kebab-wrap"><button class="btn primary" id="nbtn" type="button" aria-haspopup="menu">New</button><div class="pop hidden" id="nmn"><button id="drepo" type="button">New repository</button>${dcur===''?'':'<button id="dnew" type="button">New folder</button><button id="dfo" type="button">Upload folder</button><button id="dup" type="button">Upload files</button>'}</div></div>`+
-    (cur?'<div class="kebab-wrap"><button class="btn" id="kb" type="button" aria-label="Folder options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/></svg></button><div class="pop hidden" id="km"><button id="k-ren" type="button">Rename '+(F[cur.id].p===''?'repository':'folder')+'</button><button class="d" id="k-del" type="button">Delete '+(F[cur.id].p===''?'repository':'folder')+'</button></div></div>':'')+'</div>';
+  $('head').innerHTML=`<div class="mach-head"><button class="btn" id="navbtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div style="min-width:0"><h2>${esc(path[0]?path[0].n:'Drives')}</h2><div class="sub"><div class="crumbs" id="crumbs">${crumbsHtml(0)}</div>${dcur===''?'':`<span class="cnt">${rows.length} item${rows.length==1?'':'s'}</span>`}</div></div><span class="sp"></span><div class="kebab-wrap"><button class="btn primary" id="nbtn" type="button" aria-haspopup="menu">New</button><div class="pop hidden" id="nmn"><button id="drepo" type="button">New drive</button>${dcur===''?'':'<button id="dnew" type="button">New folder</button><button id="dfo" type="button">Upload folder</button><button id="dup" type="button">Upload files</button>'}</div></div>`+
+    (cur?'<div class="kebab-wrap"><button class="btn" id="kb" type="button" aria-label="Folder options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/></svg></button><div class="pop hidden" id="km"><button id="k-sh" type="button">Share link</button><button id="k-ren" type="button">Rename '+(F[cur.id].p===''?'drive':'folder')+'</button><button class="d" id="k-del" type="button">Delete '+(F[cur.id].p===''?'drive':'folder')+'</button></div></div>':'')+'</div>';
   $('navbtn').onclick=()=>document.body.classList.add('nav-open');$('nbtn').onclick=e=>{e.stopPropagation();closePops($('nmn'));$('nmn').classList.toggle('hidden')};$('drepo').onclick=newRepo;if($('dnew')){$('dnew').onclick=newFolder;$('dup').onclick=()=>canUp('drive')&&$('dfile').click();$('dfo').onclick=()=>canUp('drive')&&$('dfolder').click()}
   if(dcur===''){$('head').innerHTML='<div class="mach-head rh"><button class="btn" id="navbtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>';$('navbtn').onclick=()=>document.body.classList.add('nav-open')}
   fitCr=()=>{const box=$('crumbs');if(!box)return;let k=0;box.innerHTML=crumbsHtml(0);while(k<CR.length-1&&box.scrollWidth>box.clientWidth+1){k++;box.innerHTML=crumbsHtml(k)}box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>setFolder(b.dataset.c))};
   fitCr();if(!window.__crz){window.__crz=1;addEventListener('resize',()=>fitCr&&fitCr())}
-  if(cur){$('kb').onclick=e=>{e.stopPropagation();closePops($('km'));$('km').classList.toggle('hidden')};$('k-ren').onclick=()=>renameItem(dcur);
+  if(cur){$('kb').onclick=e=>{e.stopPropagation();closePops($('km'));$('km').classList.toggle('hidden')};$('k-ren').onclick=()=>renameItem(dcur);$('k-sh').onclick=()=>act(()=>shareDialog(dcur));
     $('k-del').onclick=()=>delDrive([dcur],ROOT.dfold[dcur].p)}
   const arrow=k=>k==='n'?'':dsort.k===k?(dsort.d>0?' ▲':' ▼'):'';
   $('main').innerHTML=`<div class="dwrap v-${dview}"><div class="dh"><button data-k="n" type="button">Name${arrow('n')}</button><button data-k="s" type="button">Size${arrow('s')}</button><button data-k="d" type="button">Modified${arrow('d')}</button><span></span></div>`+
-    (rows.length?'<div class="dlist">'+rows.map(r=>`<div class="dr${dsel.has(r.id)?' sel':''}" data-id="${r.id}"><span class="dn">${r.dir?icFolder(r.id):icFile(r.e)}<span>${esc(r.n)}</span></span><span class="ds">${r.dir?fmt(0):fmt(r.s)}</span><span class="dd">${r.d?new Date(r.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}</span><span>${r.dir?'':'<button class="dl1" type="button" title="Download" aria-label="Download">'+icDl+'</button>'}</span></div>`).join('')+'</div>':
-    (dcur===''?'<div class="empty"><b>Open an existing repository or <button type="button" class="lk">create a new one</button></b>Pick a repository from the left to get started. Each repository holds its own files and folders.</div>':'<div class="empty"><b>This '+(cur&&ROOT.dfold[cur.id].p===''?'repository':'folder')+' is empty</b>Upload files, upload a folder, or drop files anywhere on this page. Large files are split into encrypted 24 MB chunks.</div>'))+'</div>';
+    (rows.length?'<div class="dlist">'+rows.map(r=>`<div class="dr${dsel.has(r.id)?' sel':''}" data-id="${r.id}"><span class="dn">${r.dir?icFolder(r.id):icFile(r.e)}<span>${esc(r.n)}</span></span><span class="ds">${r.dir?fmt(0):fmt(r.s)}</span><span class="dd">${r.d?new Date(r.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}</span><span><button class="dl1" type="button" title="More" aria-label="More options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M12 5v.01M12 12v.01M12 19v.01"/></svg></button></span></div>`).join('')+'</div>':
+    (dcur===''?'<div class="empty"><b>Open an existing drive or <button type="button" class="lk">create a new one</button></b>Pick a drive from the left to get started. Each drive holds its own files and folders.</div>':'<div class="empty"><b>This '+(cur&&ROOT.dfold[cur.id].p===''?'drive':'folder')+' is empty</b>Upload files, upload a folder, or drop files anywhere on this page. Large files are split into encrypted 24 MB chunks.</div>'))+'</div>';
   const lk=$('main').querySelector('.empty .lk');if(lk)lk.onclick=newRepo;
   $('main').querySelectorAll('.dh button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;dsort=dsort.k===k?{k,d:-dsort.d}:{k,d:1};build(true)});
   $('main').querySelectorAll('.dr').forEach(r=>{const id=r.dataset.id;let lp=0,lpd=false;
-    const b=r.querySelector('.dl1');if(b)b.onclick=e=>{e.stopPropagation();dlFile(DENT.get(id))};
+    const b=r.querySelector('.dl1');if(b)b.onclick=e=>{e.stopPropagation();closeCtx();dsel.clear();dsel.add(id);danchor=id;syncD();const q=b.getBoundingClientRect();ctxMenu(q.right-200,q.bottom+4)};
     /* no checkboxes: right-click / ctrl-click on desktop, long-press on touch */
     r.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;lpd=false;clearTimeout(lp);const x=e.clientX,y=e.clientY;lp=setTimeout(()=>{lpd=true;navigator.vibrate&&navigator.vibrate(12);
       if(!dsel.has(id)){const first=!dsel.size;toggleD(id);if(first)ctxMenu(x,y)}else ctxMenu(x,y)},450)});
@@ -1452,6 +1428,7 @@ const TXTX=new Set(('txt md markdown json jsonc js mjs cjs jsx ts tsx py pyi c h
 const PREV_MAX=400*1048576,TXT_MAX=5*1048576;let dvTok=0,dvUrl=null,dvList=[],dvI=-1;
 const extOf=e=>e.m.n.split('.').pop().toLowerCase();
 function kindOf(e){const x=extOf(e),t=e.m.t||'';
+  if(RGET&&x==='svg')return'text';
   if(x==='pdf'||t==='application/pdf')return'pdf';
   if(IMGX.has(x)||t.startsWith('image/'))return'img';if(VIDX.has(x)||t.startsWith('video/'))return'video';if(AUDX.has(x)||t.startsWith('audio/'))return'audio';
   if(TXTX.has(x)||t.startsWith('text/')||/json|xml|javascript/.test(t))return'text';return'maybe'}
@@ -1469,7 +1446,7 @@ async function dvShow(e){
       if(k==='maybe'&&(!parts.length||new Uint8Array(parts[0].slice(0,8192)).includes(0)))return msg('No preview for this file type. Use Download.');
       const td=new TextDecoder('utf-8'),pre=document.createElement('pre');let t='';parts.forEach(p=>t+=td.decode(p,{stream:true}));pre.textContent=t+td.decode();
       if(tok!==dvTok)return;dvClear();st.append(pre);return}
-    const url=URL.createObjectURL(new Blob(parts,{type:MIME[extOf(e)]||e.m.t||''}));if(tok!==dvTok){URL.revokeObjectURL(url);return}
+    const url=URL.createObjectURL(new Blob(parts,{type:RGET?SAFE[extOf(e)]||'application/octet-stream':MIME[extOf(e)]||e.m.t||''}));if(tok!==dvTok){URL.revokeObjectURL(url);return}
     dvClear();dvUrl=url;const el=document.createElement(k==='pdf'?'iframe':k==='img'?'img':k);el.src=url;
     if(k==='video'||k==='audio'){el.controls=true;el.autoplay=true;el.playsInline=true}if(k==='pdf')el.title=e.m.n;st.append(el)}
   catch{msg('Failed to load. Use Download.')}}
@@ -1523,7 +1500,7 @@ $('blo').onclick=async()=>{if(await askConfirm('Log out?','You will be signed ou
   const det=document.getElementById('detail');let st=null,sup=false,raf=0;
   const SKIP='button,input,select,textarea,a,#ctx,.pop,.dh,.crumbs,dialog';
   const box=()=>{let b=document.getElementById('mq');if(!b){b=document.createElement('div');b.id='mq';document.body.append(b)}return b};
-  det.addEventListener('pointerdown',e=>{
+  det.addEventListener('pointerdown',e=>{if(RGET)return;
     if(e.button!==0||e.pointerType!=='mouse'||space!=='drive'||!ROOT)return;
     const t=e.target;if(t.closest(SKIP)||t.closest('#head,#bar'))return;
     const r=det.getBoundingClientRect();if(e.clientX>=r.left+det.clientWidth||e.clientY>=r.top+det.clientHeight)return;
@@ -1625,12 +1602,13 @@ async function makeShare(id,hours,pw){
   const secret=rand(32),half=rand(32),salt=pw?b64(rand(16)):'',exp=Date.now()+hours*3600000,tag='s'+hex(rand(8));
   const t=await fetch(S.w+'/mint',{method:'POST',headers:{'X-User':S.u,'X-Key':S.k},body:JSON.stringify({h:u64(half),s:salt,e:exp,m:tag})});
   if(!t.ok)throw Error('Worker could not create the link (is SHARE_SECRET set?)');
-  const man={n,d:id[0]==='f',dirs,files:files.map(({path,e})=>({path,r:e.r,c:e.c,k:e.k,s:e.m.s}))};
+  const man={n,d:id[0]==='f',dirs,files:files.map(({path,e})=>({path,r:e.r,c:e.c,k:e.k,s:e.m.s,d:e.m.d}))};
   const body=await seal(await shareKey(secret,half,pw,salt),await gz(enc.encode(JSON.stringify(man)),1));
   const r=await apiR(`${repo()}/releases`,{method:'POST',body:JSON.stringify({tag_name:tag,name:tag})});if(!r.ok)throw Error('Could not create the share');
   await putAsset((await r.json()).id,'m',body,tag);
-  await txn(({root})=>{root.shares[tag]={n,e:exp,p:!!pw}});
-  return`${location.origin}${location.pathname}#s=${S.u}.${u64(secret)}.${await t.text()}`}
+  const link=`${location.origin}${location.pathname}#s=${S.u}.${u64(secret)}.${await t.text()}`;
+  await txn(({root})=>{root.shares[tag]={n,e:exp,p:!!pw,link}});
+  return link}
 function shareDialog(id){
   const name=id[0]==='d'?DENT.get(id).m.n:ROOT.dfold[id].n;
   const d=dlg('Share '+(id[0]==='d'?'file':'folder'),`<div class="sh-h">Link works for</div><div class="seg">${[[1,'1 hour'],[24,'1 day'],[168,'7 days'],[720,'30 days']].map(([h,t])=>`<button type="button" data-h="${h}" aria-pressed="${h===24}">${t}</button>`).join('')}</div>
@@ -1660,56 +1638,48 @@ async function drawLinks(){
   for(const[t,x]of Object.entries(ROOT.shares))if(x.e<Date.now())await revoke(t);
   const rows=Object.entries(ROOT.shares);box.textContent=rows.length?'':'No active links. To create one, open Drive, right-click a file or folder and choose Share link.';
   rows.forEach(([t,x])=>{const r=document.createElement('div');r.className='st-row';
-    r.innerHTML=`<span><b>${esc(x.n)}</b><small>Expires ${new Date(x.e).toLocaleString()}. ${x.p?'Password protected.':'No password.'}</small></span><button type="button" class="btn danger">Revoke</button>`;
-    const b=r.querySelector('button');b.onclick=async()=>{if(!await askConfirm('Revoke link?',`People can no longer open the link to ${x.n}.`,'Revoke'))return;b.disabled=true;await act(async()=>{await revoke(t);await drawLinks()});b.disabled=false};box.append(r)})}
+    r.innerHTML=`<span><b>${esc(x.n)}</b><small>Expires ${new Date(x.e).toLocaleString()}. ${x.p?'Password protected.':'No password.'}</small></span><span>${x.link?'<button type="button" class="btn" data-c>Copy link</button> ':''}<button type="button" class="btn danger">Revoke</button></span>`;
+    const c=r.querySelector('[data-c]');if(c)c.onclick=()=>act(async()=>{await navigator.clipboard.writeText(x.link);toast('Link copied')});
+    const b=r.querySelector('.danger');b.onclick=async()=>{if(!await askConfirm('Revoke link?',`People can no longer open the link to ${x.n}.`,'Revoke'))return;b.disabled=true;await act(async()=>{await revoke(t);await drawLinks()});b.disabled=false};box.append(r)})}
 function setTab(t){document.querySelectorAll('.st-nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   document.querySelectorAll('.st-pane').forEach(p=>p.classList.toggle('hidden',p.dataset.p!==t));if(t==='sh')act(drawLinks)}
 document.querySelectorAll('.st-nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 $('st-tok').onsubmit=async e=>{e.preventDefault();const t=$('st-t').value.trim();if(!t)return;busy.start('Saving token…',1);
   try{await replaceToken(S.u,unhex(S.k),t);$('st-t').value='';toast('Token saved. It takes effect within about 30 seconds.',6000)}catch(x){toast(x.message,6000)}finally{busy.end()}};
 
-/* preview for recipients. The content is someone else's, so the blob type comes from this fixed list only (no SVG or HTML). */
 const SAFE={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac'};
-const pvKind=e=>{const x=extOf(e),m=SAFE[x];if(m)return[m==='application/pdf'?'pdf':m.split('/')[0],m,400*1048576];return TXTX.has(x)||x==='svg'?['text','',TXT_MAX]:null};
-const tile=e=>{const t=ftype(e);return`<span class="ft" style="background:${FC[t]}"><svg viewBox="0 0 24 24" width="28" height="28">${FG[t](FC[t])}</svg></span>`};
-async function saveShared(e,get,b){const old=b.textContent;b.disabled=true;
-  const ok=await dlFile(e,get,n=>b.textContent=Math.round(n/(e.m.s||1)*100)+'%');b.textContent=ok?'Saved ✓':old;b.disabled=false}
-function sharedPreview(e,get){
-  const[kind,mime,max]=pvKind(e),d=document.createElement('dialog');let url='',open=true;d.className='auth-card pvd';
-  d.innerHTML=`<div class="pvh"><b>${esc(e.m.n)}</b><button type="button" class="btn primary">Download</button><button type="button" class="btn">Close</button></div><div class="pvb">Loading…</div>`;
-  const[dl,x]=d.querySelectorAll('button'),body=d.querySelector('.pvb');
-  dl.onclick=()=>saveShared(e,get,dl);x.onclick=()=>d.close();d.onclose=()=>{open=false;if(url)URL.revokeObjectURL(url);d.remove()};
-  document.body.append(d);d.showModal();
-  (async()=>{if(e.m.s>max){body.textContent=`Too large to preview (${fmt(e.m.s)}). Use Download.`;return}
-    const parts=[];for(let k=0;k<e.c&&open;k++){parts.push(await openChunk(e,k,await get(e.r,'c'+k)));body.textContent=`Loading… ${Math.round((k+1)/e.c*100)}%`}
-    if(!open)return;
-    if(kind==='text'){const p=document.createElement('pre');p.textContent=await new Blob(parts).text();body.textContent='';body.append(p);return}
-    url=URL.createObjectURL(new Blob(parts,{type:mime}));
-    const el=document.createElement({pdf:'iframe',image:'img',video:'video',audio:'audio'}[kind]);el.src=url;
-    if(kind==='video'||kind==='audio')el.controls=true;body.textContent='';body.append(el)})().catch(x=>body.textContent=x.message||'Could not load this file')}
 
-function fileRow(x,get,solo){
-  const e={r:x.r,c:x.c,k:x.k,m:{n:x.path.split('/').pop(),s:x.s,t:''}},el=document.createElement('div');el.className=solo?'solo':'row';
-  el.innerHTML=`${tile(e)}<span class="nm"><b>${esc(e.m.n)}</b><small>${fmt(e.m.s)}</small></span><span class="ac">${pvKind(e)?'<button type="button" class="btn" data-p>Preview</button>':''}<button type="button" class="btn primary" data-d>Download</button></span>`;
-  const p=el.querySelector('[data-p]'),dl=el.querySelector('[data-d]');
-  if(p)p.onclick=()=>sharedPreview(e,get);dl.onclick=()=>saveShared(e,get,dl);return el}
-function fileTree(man,get){
-  const node=()=>({d:new Map(),f:[]}),root=node();
-  const walk=parts=>parts.reduce((n,p)=>{if(!n.d.has(p))n.d.set(p,node());return n.d.get(p)},root);
-  (man.dirs||[]).forEach(p=>walk(p.split('/')));
-  man.files.forEach(x=>walk(x.path.split('/').slice(0,-1)).f.push(x));
-  const draw=(n,name,isOpen)=>{const t=document.createElement('details');t.open=isOpen;
-    t.innerHTML=`<summary>${icFolder()}<span>${esc(name)}</span></summary><div></div>`;const box=t.lastChild;
-    [...n.d].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,v])=>box.append(draw(v,k,false)));
-    n.f.sort((a,b)=>a.path.localeCompare(b.path)).forEach(x=>box.append(fileRow(x,get)));
-    if(!box.children.length)box.textContent='Empty folder';return t};
-  const t=draw(root,man.n,true);t.className='tree';return t}
+/* what a recipient sees: the same list, breadcrumbs, viewer and transfer panel as the owner, read only */
+function sharedDrive(man,exp){
+  const folder=man.d??!(man.files.length===1&&man.files[0].path===man.n);
+  const files=man.files.map((x,i)=>{const p=x.path.split('/');return{dir:p.slice(0,-1).join('/'),e:{tag:'d'+i,r:x.r,c:x.c,k:x.k,m:{n:p.pop(),s:x.s,t:'',d:x.d}}}});
+  const dirs=new Set();[...(man.dirs||[]),...files.map(f=>f.dir)].forEach(p=>p&&p.split('/').forEach((_,i,a)=>dirs.add(a.slice(0,i+1).join('/'))));
+  const parent=p=>p.split('/').slice(0,-1).join('/'),name=p=>p.split('/').pop(),day=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');document.body.classList.add('guest');
+  const draw=cwd=>{closeCtx();
+    const sub=[...dirs].filter(p=>parent(p)===cwd).sort((a,b)=>name(a).localeCompare(name(b))),
+      here=files.filter(f=>f.dir===cwd).map(f=>f.e).sort((a,b)=>a.m.n.localeCompare(b.m.n,undefined,{numeric:true}));
+    DENT=new Map(here.map(e=>[e.tag,e]));DROWS=here.map(e=>e.tag);
+    const trail=folder?[['',man.n],...(cwd?cwd.split('/').map((n,i,a)=>[a.slice(0,i+1).join('/'),n]):[])]:[];
+    $('head').innerHTML=`<div class="mach-head"><div style="min-width:0"><h2>${esc(folder?(cwd?name(cwd):man.n):'Shared file')}</h2><div class="sub"><div class="crumbs">${trail.map(([p,n],i)=>`<button type="button" class="crumb${i===trail.length-1?' cur':''}" data-c="${esc(p)}">${esc(n)}</button>`).join('<i class="sep">/</i>')}</div><span class="cnt">Link expires ${new Date(exp).toLocaleString()}</span></div></div></div>`;
+    $('head').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>draw(b.dataset.c));
+    const row=(key,icon,n,size,d)=>`<div class="dr" data-key="${esc(key)}"><span class="dn">${icon}<span>${esc(n)}</span></span><span class="ds">${size}</span><span class="dd">${d}</span><span>${key.startsWith('/')?'':`<button class="dl1" type="button" aria-label="More options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M12 5v.01M12 12v.01M12 19v.01"/></svg></button>`}</span></div>`;
+    $('main').innerHTML='<div class="dwrap v-list"><div class="dh"><button type="button">Name</button><button type="button">Size</button><button type="button">Modified</button><span></span></div>'+
+      (sub.length+here.length?'<div class="dlist">'+sub.map(p=>row('/'+p,icFolder(),name(p),'','')).join('')+here.map(e=>row(e.tag,icFile(e),e.m.n,fmt(e.m.s),day(e.m.d))).join('')+'</div>':'<div class="empty"><b>This folder is empty</b></div>')+'</div>';
+    $('main').querySelectorAll('.dr').forEach(r=>{const k=r.dataset.key;
+      r.onclick=()=>k.startsWith('/')?draw(k.slice(1)):openFile(DENT.get(k));
+      const b=r.querySelector('.dl1');if(b)b.onclick=ev=>{ev.stopPropagation();closeCtx();
+        const m=document.createElement('div');m.id='ctx';m.className='pop';m.innerHTML='<button type="button">Open</button><button type="button">Download</button>';$('app').append(m);m._t=Date.now();
+        const q=b.getBoundingClientRect();m.style.left=Math.max(8,q.right-m.offsetWidth)+'px';m.style.top=Math.max(8,Math.min(q.bottom+4,innerHeight-m.offsetHeight-8))+'px';
+        const[o,dl]=m.children;o.onclick=()=>{closeCtx();openFile(DENT.get(k))};dl.onclick=()=>{closeCtx();dlFile(DENT.get(k))}}});
+    fitDList()};
+  draw('')}
 
 /* recipient side: no account, no token */
 async function openShare(){
   const[u,sec,ticket]=location.hash.slice(3).split('.');$('auth').classList.add('hidden');
   const d=dlg('Shared with you','<div>Checking link…</div>'),f=d.querySelector('form'),box=f.querySelector('div'),er=f.querySelector('.err');
-  d.classList.add('rcv');d.oncancel=e=>e.preventDefault();f.querySelector('.rowb').remove();
+  d.oncancel=e=>e.preventDefault();f.querySelector('.rowb').remove();
   try{
     const o=await fetch(WORKER+'/open',{method:'POST',body:ticket});if(!o.ok)throw Error(o.status===410?'This link has expired.':'Invalid link.');
     const{h,s,e:exp,m}=await o.json();
@@ -1718,11 +1688,7 @@ async function openShare(){
       const key=await shareKey(d64(sec),d64(h),pw,s);
       const raw=await get(m,'m').catch(()=>{throw Error('This link was revoked.')});
       const man=JSON.parse(dec.decode(await gz(new Uint8Array(await unseal(key,raw).catch(()=>{throw Error(s?'Wrong password.':'Invalid link.')})),0)));
-      const folder=man.d??!(man.files.length===1&&man.files[0].path===man.n);
-      box.textContent='';er.textContent='';d.querySelector('h1').textContent=folder?'Shared folder':'Shared file';
-      const info=document.createElement('small');info.className='meta';
-      info.textContent=`${folder?`${man.files.length} file${man.files.length===1?'':'s'}, ${fmt(man.files.reduce((a,x)=>a+x.s,0))}. `:''}Link expires ${new Date(exp).toLocaleString()}.`;
-      box.append(folder?fileTree(man,get):fileRow(man.files[0],get,true),info)};
+      RGET=get;d.close();sharedDrive(man,exp)};
     if(!s)return await show('');
     box.innerHTML='<label>Password<input type="text" data-pw data-paste="1" autocomplete="off" spellcheck="false" style="width:100%"></label><br><button class="btn primary" type="submit">Unlock</button>';
     if(!(window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'))))box.querySelector('input').type='password';
