@@ -644,6 +644,7 @@ body.guest .split{grid-template-columns:minmax(0,1fr)!important}
 .st-row small{display:block;color:var(--mute);margin-top:3px}.st-row b{overflow-wrap:anywhere}
 .st-pane input{width:100%;max-width:440px;display:block;margin:0 0 12px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 @media(max-width:700px){.st-wrap{grid-template-columns:1fr;gap:18px;padding:18px}.st-nav{flex-direction:row;overflow-x:auto}.st-nav button{white-space:nowrap}}
+#app .dwrap:not(.v-grid) .dr .dn .ico{width:22px;height:22px}
 </style></head><body>
 
 <div id="auth"><div class="auth-card">
@@ -1157,21 +1158,21 @@ let dview='compact',space='drive',danchor=null,dcur='',dsel=new Set(),DROWS=[],d
 const fmt=n=>n<1024?Math.round(n)+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 /* drive-style file + folder icons */
 const icFolder=()=>'<svg class="ico ifo" viewBox="-1 -1 18 18" width="22" height="22" fill="#54aeff" aria-hidden="true"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v9.5C0 13.216.784 14 1.75 14h12.5A1.75 1.75 0 0 0 16 12.25v-7.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z"/></svg>';
-const RED='#EA4335',GRY='#5F6368',TILE=new Set(['pdf','img','video','audio','zip','pkg']);
-const FC={pdf:RED,img:'#8E5BD9',video:RED,audio:'#E8710A',zip:GRY,pkg:GRY,doc:'#4285F4',sheet:'#0F9D58',slide:'#F4B400',code:'#5F6368',text:'#5F6368',other:'#78909C'};
+const FC={pdf:'#E5342A',img:'#8E4EC6',video:'#E0457B',audio:'#F06A0F',zip:'#9A6B3F',pkg:'#4F5BD5',doc:'#2F7CF6',sheet:'#159957',slide:'#E5A000',code:'#0E8F9E',text:'#64748B',other:'#8B939C'};
+const ln=d=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 const FG={
- pdf:()=>'<text x="12" y="14.9" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="7.2" font-weight="800" fill="#fff">PDF</text>',
- img:()=>'<circle cx="15.6" cy="8.8" r="1.5" fill="#fff"/><path d="M6 17.5l3.8-5 2.7 3.3 2-2.5 3.5 4.2z" fill="#fff"/>',
- video:()=>'<path d="M10 8.6v6.8l5.8-3.4z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
- audio:()=>'<g fill="#fff"><circle cx="9.6" cy="16.2" r="2.1"/><circle cx="15.4" cy="14.8" r="2.1"/></g><path d="M11.7 16.2V8.4l5.8-1.4v7.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
- zip:c=>`<g fill="#fff"><rect x="10.2" y="5.2" width="1.9" height="1.7" rx=".4"/><rect x="12" y="6.9" width="1.9" height="1.7" rx=".4"/><rect x="10.2" y="8.6" width="1.9" height="1.7" rx=".4"/><rect x="12" y="10.3" width="1.9" height="1.7" rx=".4"/><rect x="9.9" y="12.6" width="4.2" height="5.6" rx="1.5"/></g><circle cx="12" cy="15.6" r="1" fill="${c}"/>`,
- pkg:()=>'<path d="M12 6.2l5 2.5v5.6l-5 2.5-5-2.5V8.7zM7 8.7l5 2.5 5-2.5M12 11.2v5.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>',
- doc:()=>'<g fill="#fff"><rect x="7" y="11" width="10" height="1.7" rx=".85"/><rect x="7" y="14.4" width="10" height="1.7" rx=".85"/><rect x="7" y="17.8" width="6" height="1.7" rx=".85"/></g>',
- text:()=>FG.doc(),
- sheet:()=>'<rect x="7" y="11" width="10" height="8.2" rx="1.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M7 15.1h10M12 11v8.2" stroke="#fff" stroke-width="1.5"/>',
- slide:()=>'<rect x="7" y="11.3" width="10" height="7" rx="1.2" fill="none" stroke="#fff" stroke-width="1.6"/>',
- code:()=>'<path d="M10.6 12.2L8 15.2l2.6 3M13.4 12.2L16 15.2l-2.6 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
- other:()=>''};
+ pdf:()=>'<text x="12" y="15.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="8.6" font-weight="900" fill="#fff">PDF</text>',
+ img:()=>'<circle cx="16" cy="8" r="2.2" fill="#fff"/><path d="M4 18.5l5.5-8 4 5.2 2.3-2.7 4.2 5.5z" fill="#fff"/>',
+ video:()=>'<path d="M8.5 6.5v11l9-5.5z" fill="#fff"/>',
+ audio:()=>ln('M10 17V6.5l8-1.8V15')+'<circle cx="7.8" cy="17" r="2.8" fill="#fff"/><circle cx="15.8" cy="15.2" r="2.8" fill="#fff"/>',
+ zip:()=>'<path d="M9.5 4h2.5v2.5H9.5zM12 6.5h2.5V9H12zM9.5 9h2.5v2.5H9.5zM12 11.5h2.5V14H12z" fill="#fff"/><rect x="9.25" y="15" width="5.5" height="5" rx="1" fill="#fff"/>',
+ pkg:()=>ln('M12 5l6.5 3.3v7.4L12 19l-6.5-3.3V8.3zM5.5 8.3L12 11.6l6.5-3.3M12 11.6V19'),
+ doc:()=>ln('M6.5 7.5h11M6.5 12h11M6.5 16.5h6.5'),
+ text:()=>ln('M6.5 7h11M12 7v11'),
+ sheet:()=>ln('M5.5 5.5h13v13h-13zM5.5 12h13M11 5.5v13'),
+ slide:()=>ln('M5 5.5h14v9.5H5zM12 15v4M8.5 19h7'),
+ code:()=>ln('M9 7.5L4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5'),
+ other:()=>ln('M8 5h5.5L17 8.5V19H8zM13 5v4h4')};
 const FEXT={pdf:'pdf',zip:'zip',rar:'zip','7z':'zip',tar:'zip',gz:'zip',tgz:'zip',bz2:'zip',xz:'zip',zst:'zip',
  doc:'doc',docx:'doc',odt:'doc',rtf:'doc',pages:'doc',xls:'sheet',xlsx:'sheet',ods:'sheet',csv:'sheet',tsv:'sheet',numbers:'sheet',
  ppt:'slide',pptx:'slide',odp:'slide',key:'slide',exe:'pkg',msi:'pkg',dmg:'pkg',apk:'pkg',iso:'pkg',deb:'pkg',rpm:'pkg',bin:'pkg',jar:'pkg',
@@ -1179,7 +1180,7 @@ const FEXT={pdf:'pdf',zip:'zip',rar:'zip','7z':'zip',tar:'zip',gz:'zip',tgz:'zip
 function ftype(e){const n=e.m.n,x=n.includes('.')?n.split('.').pop().toLowerCase():'',t=e.m.t||'';
   if(FEXT[x])return FEXT[x];if(IMGX.has(x)||t.startsWith('image/'))return'img';if(VIDX.has(x)||t.startsWith('video/'))return'video';
   if(AUDX.has(x)||t.startsWith('audio/'))return'audio';if(TXTX.has(x))return'code';if(t==='application/pdf')return'pdf';if(/zip|compressed|tar/.test(t))return'zip';return'other'}
-const icFile=e=>{const t=ftype(e),c=FC[t];return`<svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${TILE.has(t)?`<rect x="2.5" y="2.5" width="19" height="19" rx="4" fill="${c}"/>`:`<path d="M6 2h8.5L20 7.5V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="${c}"/><path d="M14.5 2v4A1.5 1.5 0 0 0 16 7.5h4z" fill="#fff" opacity=".45"/>`}${FG[t](c)}</svg>`};
+const icFile=e=>{const t=ftype(e),g=t==='other'?'':FG[t]().replace(/#fff/g,'currentColor').replace(/stroke-width="2"/g,'stroke-width="2.7"');return`<svg class="ico" viewBox="0.5 0 15 16" width="22" height="22" fill="${FC[t]}" style="color:${FC[t]}" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/><g transform="translate(2.84 5.24) scale(.43)">${g}</g></svg>`};
 const icDl='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M5 19.5h14"/></svg>';
 const icDrive='<svg class="ico" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>';
 const fpath=id=>{const a=[];while(id&&ROOT.dfold[id]){a.unshift({id,n:ROOT.dfold[id].n});id=ROOT.dfold[id].p}return a};
