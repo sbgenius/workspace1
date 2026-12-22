@@ -624,6 +624,22 @@ body.mq-on,body.mq-on *{user-select:none!important;-webkit-user-select:none!impo
 #app .dwrap:not(.v-grid) .dlist{overflow-y:auto;scrollbar-width:thin}
 /* compact list: file icon 17px tall (odd, like the text) so both icons sit on whole pixels, evenly centred on the name */
 #app .dwrap.v-compact .dn>svg:not(.ifo){width:17px;height:17px;margin-bottom:1px}
+
+/* password kit + share dialog */
+.pwk{display:flex;flex-direction:column;gap:10px;font-family:var(--mono);font-size:12.5px;color:var(--mute);text-align:left}
+.pwk-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.pwk-bar i{height:5px;border-radius:9px;background:var(--line);transition:background .2s}
+.pwk-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pwk button{font:600 12.5px var(--mono);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:8px 10px;cursor:pointer}
+.pwk button:hover,.pwk button:focus-visible{border-color:var(--accent)}
+.pwk-sug{display:grid;gap:6px}.pwk .pwk-sug button{text-align:left;color:var(--accent);letter-spacing:.04em}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.seg button{border:0;background:none;color:var(--mute);font:600 13.5px var(--mono);padding:10px 0;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--go);color:#fff}
+.sh-h{font:700 13px var(--mono);color:var(--mute);margin-bottom:-10px}
+.ticket{border:1px solid var(--accent);border-radius:14px;overflow:hidden;background:var(--bg);text-align:center;animation:fadeUp .35s}
+.ticket>div{padding:20px}.ticket>div+div{border-top:2px dashed var(--line)}
+.ticket b{display:block;font-size:17px;overflow-wrap:anywhere}.ticket strong{display:block;font-size:34px;color:var(--accent);margin:8px 0 2px}
+.ticket small{color:var(--mute);font-size:12.5px}
 </style></head><body>
 
 <div id="auth"><div class="auth-card">
@@ -1546,6 +1562,30 @@ addEventListener('click',e=>{if(space!=='photos'||!sel.size||e.button!==0)return
   const t=e.target;if(!t||!t.closest||t.closest('.t,#ctx,.pop,dialog,button,input,select,a,#lb,#xf,#set,#toast,#busy,#dv'))return;
   if(!t.closest('#app'))return;clearSel()});
 
+/* ---- password strength + suggestions ---- */
+const PWA='abcdefghjkmnpqrstuvwxyz23456789';
+function suggestPw(){let o='';while(o.length<20){const b=rand(1)[0];if(b<248)o+=PWA[b%31]}return o.match(/.{5}/g).join('-')}
+function strength(p){if(!p)return[0,'Not set'];
+  let pool=0;[[/[a-z]/,26],[/[A-Z]/,26],[/\d/,10],[/[^A-Za-z0-9]/,30]].forEach(([r,n])=>{if(r.test(p))pool+=n});
+  let bits=Math.min(p.length,new Set(p).size*2)*Math.log2(pool);
+  if(/passw|qwerty|1234|abcd|admin|letmein|iloveyou/i.test(p))bits/=3;
+  return bits<40?[1,'Weak']:bits<60?[2,'Fair']:bits<80?[3,'Strong']:[4,'Excellent']}
+function pwKit(input,after,onPick){
+  const k=document.createElement('div');k.className='pwk';
+  k.innerHTML='<div class="pwk-bar"><i></i><i></i><i></i><i></i></div><div class="pwk-row"><span aria-live="polite"></span><span><button type="button">Show</button> <button type="button">Copy</button> <button type="button">Suggest</button></span></div><div class="pwk-sug"></div>';
+  after.after(k);
+  const[show,copy,sug]=k.querySelectorAll('button'),out=k.querySelector('[aria-live]'),list=k.querySelector('.pwk-sug');
+  const paint=()=>{const[n,t]=strength(input.value);out.textContent='Strength: '+t;
+    k.querySelectorAll('i').forEach((e,i)=>e.style.background=i<n?['#e5484d','#f5a524','#7cc04a','#1db954'][n-1]:'')};
+  const reveal=on=>{show.textContent=on?'Hide':'Show';if(input.type==='password'||input.dataset.fb){input.dataset.fb=1;input.type=on?'text':'password'}else input.style.webkitTextSecurity=on?'none':''};
+  show.onclick=()=>reveal(show.textContent==='Show');
+  copy.onclick=async()=>{if(!input.value)return;await navigator.clipboard.writeText(input.value);toast('Password copied')};
+  sug.onclick=()=>{list.textContent='';for(let i=0;i<3;i++){const p=suggestPw(),b=document.createElement('button');b.type='button';b.textContent=p;
+    b.onclick=()=>{input.value=p;list.textContent='';reveal(true);paint();onPick&&onPick(p)};list.append(b)}};
+  input.addEventListener('input',paint);paint()}
+pwKit($('su-p'),$('su-p').closest('label'),p=>$('su-p2').value=p);
+['li-p','g-p','pt-p'].forEach(id=>$(id).dataset.paste='1');
+
 /* ================= share links =================
    link = #s=user.secret.ticket. The fragment is never sent to any server.
    key = HKDF(secret | half | PBKDF2(password)). "half" is inside the ticket, which only the worker can open, and only before expiry. */
@@ -1575,14 +1615,23 @@ async function makeShare(id,hours,pw){
   await txn(({root})=>{root.shares[tag]={n,e:exp,p:!!pw}});
   return`${location.origin}${location.pathname}#s=${S.u}.${u64(secret)}.${await t.text()}`}
 function shareDialog(id){
-  const d=dlg('Share link',`<label>Expires after<select><option value="1">1 hour</option><option value="24" selected>1 day</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
-  <label>Password (optional, 8+)<input type="password" data-paste="1" autocomplete="new-password"></label><button class="btn primary" type="submit">Create link</button>`);
-  const f=d.querySelector('form'),er=d.querySelector('.err'),b=f.querySelector('.primary');let link='';
-  f.onsubmit=async ev=>{ev.preventDefault();if(link){await navigator.clipboard.writeText(link);toast('Link copied');return}
-    const pw=f.querySelector('input').value;if(pw&&pw.length<8){er.textContent='Use at least 8 characters.';return}
-    b.disabled=true;er.textContent='';
-    try{link=await makeShare(id,+f.querySelector('select').value,pw);const o=document.createElement('textarea');o.readOnly=true;o.rows=4;o.value=link;b.before(o);b.textContent='Copy link'}
-    catch(x){er.textContent=x.message}b.disabled=false}}
+  const name=id[0]==='d'?DENT.get(id).m.n:ROOT.dfold[id].n;
+  const d=dlg('Share '+(id[0]==='d'?'file':'folder'),`<div class="sh-h">Link works for</div><div class="seg">${[[1,'1 hour'],[24,'1 day'],[168,'7 days'],[720,'30 days']].map(([h,t])=>`<button type="button" data-h="${h}" aria-pressed="${h===24}">${t}</button>`).join('')}</div>
+  <label>Password (optional)<input type="text" data-pw data-paste="1" autocomplete="off" spellcheck="false" placeholder="leave empty for none"></label><button class="btn primary" type="submit">Create link</button>`);
+  const f=d.querySelector('form'),er=d.querySelector('.err'),b=f.querySelector('.primary'),inp=f.querySelector('input');let link='',hours=24;
+  if(!(window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'))))inp.type='password';
+  pwKit(inp,inp.closest('label'));
+  f.querySelectorAll('[data-h]').forEach(x=>x.onclick=()=>{hours=+x.dataset.h;f.querySelectorAll('[data-h]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
+  f.onsubmit=async ev=>{ev.preventDefault();
+    if(link){try{await navigator.clipboard.writeText(link);b.textContent='Copied ✓'}catch{er.textContent='Copy was blocked by the browser. Allow clipboard access and try again.'}return}
+    const pw=inp.value;if(pw&&pw.length<8){er.textContent='Use at least 8 characters.';return}
+    b.disabled=true;b.textContent='Creating…';er.textContent='';
+    try{link=await makeShare(id,hours,pw);
+      const t=document.createElement('div');t.className='ticket';
+      t.innerHTML=`<div><small>Link ready for</small><b>${esc(name)}</b></div><div><small>Expires in</small><strong>${hours<24?hours+' hour':hours/24+(hours===24?' day':' days')}</strong><small>${new Date(Date.now()+hours*3600000).toLocaleString()}<br>${pw?'Password protected. Send the password separately.':'Anyone with the link can open it.'}</small></div>`;
+      f.querySelectorAll('.sh-h,.seg,label,.pwk').forEach(x=>x.remove());b.before(t);b.textContent='Copy link';
+      if(pw){const c=document.createElement('button');c.type='button';c.className='btn';c.textContent='Copy password';c.onclick=async()=>{await navigator.clipboard.writeText(pw);c.textContent='Password copied ✓'};b.after(c)}}
+    catch(x){er.textContent=x.message;b.textContent='Create link'}b.disabled=false}}
 async function revoke(tag){
   const r=await apiR(`${repo()}/releases/tags/${tag}`);
   if(r.ok){const x=await apiR(`${repo()}/releases/${(await r.json()).id}`,{method:'DELETE'});if(!x.ok)throw Error('Could not revoke')}
@@ -1614,7 +1663,9 @@ async function openShare(){
       man.files.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=`⬇ ${x.path} (${fmt(x.s)})`;
         b.onclick=async()=>{b.disabled=true;await dlFile({r:x.r,c:x.c,k:x.k,m:{n:x.path.split('/').pop(),s:x.s,t:'application/octet-stream'}},get);b.disabled=false;toast('Done')};box.append(document.createElement('br'),b)})};
     if(!s)return await show('');
-    box.innerHTML='<label>Password<input type="password" data-paste="1"></label><br><button class="btn primary" type="submit">Open</button>';
+    const secure=window.CSS&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'));
+    box.innerHTML='<label>Password<input type="text" data-pw data-paste="1" autocomplete="off" spellcheck="false" style="width:100%"></label><br><button class="btn primary" type="submit">Open</button>';
+    if(!secure)box.querySelector('input').type='password';
     f.onsubmit=async ev=>{ev.preventDefault();er.textContent='Opening…';try{await show(box.querySelector('input').value)}catch(x){er.textContent=x.message}};
   }catch(x){er.textContent=x.message;box.textContent=''}}
 if(location.hash.startsWith('#s='))openShare();
